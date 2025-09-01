@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#111" />
+  <link rel="manifest" href="manifest.json">
+  <title>Plastic vs Can (On-Device)</title>
+  <style>
+    :root{--bg:#0e0e0e;--fg:#eaeaea;--muted:#9aa0a6;--accent:#4caf50;--warn:#ff9800}
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    header{padding:14px 16px;border-bottom:1px solid #222;display:flex;align-items:center;gap:10px;justify-content:space-between}
+    h1{font-size:18px;margin:0}
+    main{padding:12px;display:grid;gap:12px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:760px){main{grid-template-columns:1fr 340px}}
+    .card{background:#121212;border:1px solid #222;border-radius:12px;padding:12px}
+    video{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:#1f1f1f;border:1px solid #333;color:var(--fg);padding:10px 12px;border-radius:10px;font-size:14px;cursor:pointer}
+    button.primary{background:var(--accent);border-color:transparent;color:#fff}
+    button.warn{background:var(--warn);color:#000;border-color:transparent}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid #333;background:#1a1a1a;color:var(--muted);font-size:12px}
+    .big{font-size:28px;font-weight:700}
+    .muted{color:var(--muted);font-size:12px}
+    .kpi{display:flex;align-items:baseline;justify-content:space-between}
+    progress{width:100%;height:10px;border:1px solid #333;border-radius:999px;background:#1a1a1a}
+    progress::-webkit-progress-bar{background:#1a1a1a;border-radius:999px}
+    progress::-webkit-progress-value{background:var(--accent);border-radius:999px}
+    .badge{display:inline-flex;align-items:center;gap:6px}
+    .col{display:flex;flex-direction:column;gap:8px}
+    .on{color:#8bc34a}
+    .off{color:#f44336}
+    .class-counts{display:flex;gap:8px;flex-wrap:wrap}
+    .class-counts span{background:#1b1b1b;border:1px solid #333;padding:6px 8px;border-radius:8px;font-size:12px}
+    .footer{padding:12px;text-align:center;color:var(--muted);font-size:12px}
+    a{color:#8ab4f8}
+    .serial-log{height:120px;overflow:auto;background:#0b0b0b;border:1px solid #222;padding:8px;border-radius:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#cdd}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Plastic vs Can — On‑Device</h1>
+    <div class="row">
+      <button id="installBtn" style="display:none">Install</button>
+      <button id="wakeBtn" title="Keep screen on">🛌 Wake Lock</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <div class="card">
+        <video id="video" playsinline muted></video>
+        <div class="row" style="margin-top:8px">
+          <button id="startCam" class="primary">Start Camera</button>
+          <button id="flipCam">Flip Camera</button>
+          <span id="camStatus" class="pill">camera: off</span>
+        </div>
+      </div>
+
+      <div class="card col">
+        <div class="kpi">
+          <div>Prediction</div>
+          <div class="muted">Model: MobileNet + KNN</div>
+        </div>
+        <div class="big" id="predLabel">—</div>
+        <progress id="predConf" max="1" value="0"></progress>
+        <div class="row">
+          <span class="pill badge">Conf: <span id="confText">0.00</span></span>
+          <span class="pill badge">FPS: <span id="fps">0</span></span>
+        </div>
+        <div class="class-counts" id="classCounts"></div>
+        <div class="row">
+          <button id="addPlastic">+ plastic</button>
+          <button id="addCan">+ can</button>
+          <button id="clearPlastic">clear plastic</button>
+          <button id="clearCan">clear can</button>
+        </div>
+        <div class="row">
+          <button id="saveSamples">Save samples</button>
+          <button id="loadSamples">Load samples</button>
+          <button id="exportModel">Export classifier</button>
+          <input type="file" id="importModel" accept=".json" style="display:none">
+          <button id="importBtn">Import classifier</button>
+        </div>
+        <div class="row">
+          <button id="connectSerial">Connect Serial</button>
+          <span id="serialStatus" class="pill">serial: off</span>
+        </div>
+        <div class="serial-log" id="serialLog"></div>
+        <div class="muted">Tip: tap “+ plastic” / “+ can” a bunch (20–100 per class in your real lighting). Then it classifies live.</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <details open>
+        <summary><strong>How this works</strong></summary>
+        <p>This runs entirely in your browser with <em>TensorFlow.js</em>. We use a pre-trained <strong>MobileNet</strong> to extract features from each frame and a lightweight <strong>KNN classifier</strong> you can teach by tapping sample buttons. Nothing uploads.</p>
+        <ul>
+          <li><strong>Camera:</strong> tap Start, then hold an item inside the view.</li>
+          <li><strong>Teach:</strong> tap <em>+ plastic</em> or <em>+ can</em> many times across angles/lighting.</li>
+          <li><strong>Classify:</strong> after ~20–100 samples per class, the prediction becomes stable.</li>
+          <li><strong>Keep screen awake:</strong> tap Wake Lock.</li>
+          <li><strong>Optional hardware:</strong> use <em>Connect Serial</em> to send <code>P</code> for plastic, <code>C</code> for can to a microcontroller.</li>
+          <li><strong>PWA:</strong> use the Install button to add to home screen. Works offline after first load.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <div class="footer">© You — fully local, no cloud. <a href="https://www.tensorflow.org/js">TensorFlow.js</a></div>
+
+  <!-- TF.js + models -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.16.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.2"></script>
+
+  <script src="app.js"></script>
+</body>
+</html>

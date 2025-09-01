@@ -1,0 +1,9 @@
+{
+  "name": "Plastic vs Can \u2014 On\u2011Device",
+  "short_name": "AI Recycler",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0e0e0e",
+  "theme_color": "#111111",
+  "icons": []
+}
